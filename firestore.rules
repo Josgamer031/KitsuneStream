@@ -1,0 +1,860 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEpisodeComment(data, episodeKey) {
+      return data.userId is string &&
+        data.userId.size() >= 1 &&
+        data.userId.size() <= 128 &&
+        data.authorName is string &&
+        data.authorName.size() >= 1 &&
+        data.authorName.size() <= 60 &&
+        (!('authorAvatarUrl' in data) || (
+          data.authorAvatarUrl is string &&
+          data.authorAvatarUrl.size() <= 400
+        )) &&
+        (!('parentCommentId' in data) || isValidId(data.parentCommentId)) &&
+        (!('replyToCommentId' in data) || isValidId(data.replyToCommentId)) &&
+        (!('replyToAuthorName' in data) || (
+          data.replyToAuthorName is string &&
+          data.replyToAuthorName.size() >= 1 &&
+          data.replyToAuthorName.size() <= 60
+        )) &&
+        data.episodeKey is string &&
+        data.episodeKey == episodeKey &&
+        data.animeTitle is string &&
+        data.animeTitle.size() >= 1 &&
+        data.animeTitle.size() <= 140 &&
+        data.episodeNumber is int &&
+        data.episodeNumber >= 1 &&
+        data.episodeNumber <= 5000 &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 500 &&
+        data.spoiler is bool &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidCloudFavorite(data, userId) {
+      return data.userId is string &&
+        data.userId == userId &&
+        data.animeSlug is string &&
+        data.animeSlug.size() >= 1 &&
+        data.animeSlug.size() <= 160 &&
+        data.animeTitle is string &&
+        data.animeTitle.size() >= 1 &&
+        data.animeTitle.size() <= 200 &&
+        (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 400)) &&
+        (!('type' in data) || (data.type is string && data.type.size() <= 40)) &&
+        (!('status' in data) || (data.status is string && data.status.size() <= 40)) &&
+        (!('totalEpisodesText' in data) || (data.totalEpisodesText is string && data.totalEpisodesText.size() <= 40)) &&
+        data.providerId is string &&
+        data.providerId in ['animegratis', 'jkanime', 'latanime'] &&
+        data.profileId is string &&
+        data.profileId.size() >= 1 &&
+        data.profileId.size() <= 64 &&
+        data.watchStatus is string &&
+        data.watchStatus in ['WATCHING', 'PLAN_TO_WATCH', 'COMPLETED', 'DROPPED'] &&
+        data.addedAtMillis is int &&
+        data.addedAtMillis >= 0 &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidCloudHistory(data, userId) {
+      return data.userId is string &&
+        data.userId == userId &&
+        data.animeSlug is string &&
+        data.animeSlug.size() >= 1 &&
+        data.animeSlug.size() <= 160 &&
+        data.animeTitle is string &&
+        data.animeTitle.size() >= 1 &&
+        data.animeTitle.size() <= 200 &&
+        (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 400)) &&
+        (!('episodeUrl' in data) || (data.episodeUrl is string && data.episodeUrl.size() <= 400)) &&
+        data.episodeNumber is int &&
+        data.episodeNumber >= 1 &&
+        data.episodeNumber <= 5000 &&
+        data.positionMs is int &&
+        data.positionMs >= 0 &&
+        data.durationMs is int &&
+        data.durationMs >= 0 &&
+        data.updatedAtMillis is int &&
+        data.updatedAtMillis >= 0 &&
+        data.providerId is string &&
+        data.providerId in ['animegratis', 'jkanime', 'latanime'] &&
+        data.profileId is string &&
+        data.profileId.size() >= 1 &&
+        data.profileId.size() <= 64 &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.userId is string &&
+        isValidId(data.userId) &&
+        data.authorName is string &&
+        data.authorName.size() >= 1 &&
+        data.authorName.size() <= 60 &&
+        (!('authorAvatarKey' in data) || (data.authorAvatarKey is string && data.authorAvatarKey.size() >= 1 && data.authorAvatarKey.size() <= 32)) &&
+        (!('authorAvatarUrl' in data) || (data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 400)) &&
+        data.topic is string &&
+        data.topic in ['GENERAL', 'RECOMMENDATION', 'DEBATE', 'REVIEW', 'QUESTION'] &&
+        data.content is string &&
+        data.content.size() >= 1 &&
+        data.content.size() <= 800 &&
+        (!('spoiler' in data) || data.spoiler is bool) &&
+        (!('animeSlug' in data) || (data.animeSlug is string && data.animeSlug.size() <= 160)) &&
+        (!('animeTitle' in data) || (data.animeTitle is string && data.animeTitle.size() <= 200)) &&
+        (!('providerId' in data) || (data.providerId is string && data.providerId in ['animegratis', 'jkanime', 'latanime'])) &&
+        data.likesCount is int &&
+        data.likesCount >= 0 &&
+        data.likesCount <= 200 &&
+        data.likedUserIds is list &&
+        data.likedUserIds.size() <= 200 &&
+        (data.likedUserIds.size() == 0 || data.likedUserIds[0] is string) &&
+        data.likesCount == data.likedUserIds.size() &&
+        data.repliesCount is int &&
+        data.repliesCount >= 0 &&
+        data.repliesCount <= 10000 &&
+        (!('lastReplyId' in data) || isValidId(data.lastReplyId)) &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidCommunityReply(data, postId) {
+      return data.userId is string &&
+        isValidId(data.userId) &&
+        data.authorName is string &&
+        data.authorName.size() >= 1 &&
+        data.authorName.size() <= 60 &&
+        (!('authorAvatarKey' in data) || (data.authorAvatarKey is string && data.authorAvatarKey.size() >= 1 && data.authorAvatarKey.size() <= 32)) &&
+        (!('authorAvatarUrl' in data) || (data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 400)) &&
+        data.postId is string &&
+        data.postId == postId &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 500 &&
+        (!('spoiler' in data) || data.spoiler is bool) &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidAnimeShort(data) {
+      return data.userId is string &&
+        isValidId(data.userId) &&
+        data.authorName is string &&
+        data.authorName.size() >= 1 &&
+        data.authorName.size() <= 60 &&
+        (!('authorAvatarKey' in data) || (data.authorAvatarKey is string && data.authorAvatarKey.size() >= 1 && data.authorAvatarKey.size() <= 32)) &&
+        (!('authorAvatarUrl' in data) || (data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 400)) &&
+        data.animeSlug is string &&
+        data.animeSlug.size() >= 1 &&
+        data.animeSlug.size() <= 160 &&
+        data.animeTitle is string &&
+        data.animeTitle.size() >= 1 &&
+        data.animeTitle.size() <= 200 &&
+        (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 400)) &&
+        data.providerId is string &&
+        data.providerId in ['animegratis', 'jkanime', 'latanime'] &&
+        (!('audioType' in data) || (data.audioType is string && data.audioType in ['sub', 'dub', 'castellano', ''])) &&
+        data.episodeNumber is int &&
+        data.episodeNumber >= 1 &&
+        data.episodeNumber <= 5000 &&
+        (!('episodeUrl' in data) || (data.episodeUrl is string && data.episodeUrl.size() <= 400)) &&
+        data.startPositionMs is int &&
+        data.startPositionMs >= 0 &&
+        data.startPositionMs <= 14400000 &&
+        data.endPositionMs is int &&
+        data.endPositionMs >= data.startPositionMs + 3000 &&
+        data.endPositionMs <= data.startPositionMs + 60000 &&
+        data.caption is string &&
+        data.caption.size() <= 400 &&
+        (!('synopsis' in data) || (data.synopsis is string && data.synopsis.size() <= 600)) &&
+        (!('genres' in data) || (
+          data.genres is list &&
+          data.genres.size() <= 5 &&
+          (data.genres.size() == 0 || data.genres[0] is string)
+        )) &&
+        (!('seasonLabel' in data) || (data.seasonLabel is string && data.seasonLabel.size() <= 60)) &&
+        (!('spoiler' in data) || data.spoiler is bool) &&
+        data.likesCount is int &&
+        data.likesCount >= 0 &&
+        data.likesCount <= 200 &&
+        data.likedUserIds is list &&
+        data.likedUserIds.size() <= 200 &&
+        (data.likedUserIds.size() == 0 || data.likedUserIds[0] is string) &&
+        data.likesCount == data.likedUserIds.size() &&
+        data.savesCount is int &&
+        data.savesCount >= 0 &&
+        data.savesCount <= 200 &&
+        data.savedUserIds is list &&
+        data.savedUserIds.size() <= 200 &&
+        (data.savedUserIds.size() == 0 || data.savedUserIds[0] is string) &&
+        data.savesCount == data.savedUserIds.size() &&
+        data.commentsCount is int &&
+        data.commentsCount >= 0 &&
+        data.commentsCount <= 10000 &&
+        (!('lastCommentId' in data) || isValidId(data.lastCommentId)) &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidAnimeShortComment(data, shortId) {
+      return data.userId is string &&
+        isValidId(data.userId) &&
+        data.authorName is string &&
+        data.authorName.size() >= 1 &&
+        data.authorName.size() <= 60 &&
+        (!('authorAvatarKey' in data) || (data.authorAvatarKey is string && data.authorAvatarKey.size() >= 1 && data.authorAvatarKey.size() <= 32)) &&
+        (!('authorAvatarUrl' in data) || (data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 400)) &&
+        data.shortId is string &&
+        data.shortId == shortId &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 500 &&
+        (!('spoiler' in data) || data.spoiler is bool) &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidCloudProfile(data, userId, profileId) {
+      return data.userId is string &&
+        data.userId == userId &&
+        data.profileId is string &&
+        data.profileId == profileId &&
+        data.profileId.size() >= 1 &&
+        data.profileId.size() <= 64 &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 24 &&
+        data.avatarKey is string &&
+        data.avatarKey.size() >= 1 &&
+        data.avatarKey.size() <= 32 &&
+        (!('pinHash' in data) || (
+          data.pinHash is string &&
+          data.pinHash.size() <= 128 &&
+          (data.pinHash == '' || data.pinHash.matches('^[a-f0-9]{64}$'))
+        )) &&
+        (!('customAvatarData' in data) || (
+          data.customAvatarData is string &&
+          data.customAvatarData.size() <= 90000 &&
+          (data.customAvatarData == '' || data.customAvatarData.matches('^[A-Za-z0-9+/=]+$'))
+        )) &&
+        data.preferredProviderId is string &&
+        data.preferredProviderId in ['animegratis', 'jkanime', 'latanime'] &&
+        data.createdAtMillis is int &&
+        data.createdAtMillis >= 0 &&
+        data.updatedAtMillis is int &&
+        data.updatedAtMillis >= data.createdAtMillis &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidPublicCreatorProfile(data, creatorId) {
+      return data.userId is string &&
+        isValidId(data.userId) &&
+        data.userId == creatorId &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 60 &&
+        data.avatarKey is string &&
+        data.avatarKey.size() >= 1 &&
+        data.avatarKey.size() <= 32 &&
+        (!('customAvatarData' in data) || (
+          data.customAvatarData is string &&
+          data.customAvatarData.size() <= 90000 &&
+          (data.customAvatarData == '' || data.customAvatarData.matches('^[A-Za-z0-9+/=]+$'))
+        )) &&
+        (!('bio' in data) || (
+          data.bio is string &&
+          data.bio.size() <= 160
+        )) &&
+        (!('frameId' in data) || (
+          data.frameId is string &&
+          data.frameId.size() <= 32
+        )) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidCloudEntitlement(data, userId, entitlementId) {
+      return data.userId is string &&
+        data.userId == userId &&
+        data.entitlementId is string &&
+        data.entitlementId == entitlementId &&
+        data.entitlementId == 'ad_free' &&
+        data.adFree is bool &&
+        data.adFree == true &&
+        data.paymentMethod is string &&
+        data.paymentMethod in ['paypal', 'google_play'] &&
+        data.orderId is string &&
+        isValidId(data.orderId) &&
+        data.orderId.size() >= 6 &&
+        data.orderId.size() <= 128 &&
+        data.amountUsd is string &&
+        data.amountUsd.size() >= 1 &&
+        data.amountUsd.size() <= 16 &&
+        data.currencyCode is string &&
+        data.currencyCode == 'USD' &&
+        data.verifiedAtMillis is int &&
+        data.verifiedAtMillis >= 0 &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidDeviceLinkCode(code) {
+      return code is string &&
+        code.size() == 8 &&
+        code.matches('^[A-Z0-9]{8}$');
+    }
+
+    function isValidDeviceLink(data, linkCode) {
+      return data.linkCode is string &&
+        data.linkCode == linkCode &&
+        isValidDeviceLinkCode(data.linkCode) &&
+        data.creatorUserId is string &&
+        isValidId(data.creatorUserId) &&
+        data.bundleJson is string &&
+        data.bundleJson.size() >= 2 &&
+        data.bundleJson.size() <= 300000 &&
+        data.createdAtMillis is int &&
+        data.createdAtMillis >= 0 &&
+        data.expiresAtMillis is int &&
+        data.expiresAtMillis > data.createdAtMillis &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time;
+    }
+
+    match /episodes/{episodeKey}/comments/{commentId} {
+      allow get: if isSignedIn() && isValidId(episodeKey) && isValidId(commentId);
+      allow list: if isSignedIn() && isValidId(episodeKey);
+
+      allow create: if isSignedIn() &&
+        isValidId(episodeKey) &&
+        isValidId(commentId) &&
+        incoming().keys().hasAll([
+          'userId', 'authorName', 'episodeKey', 'animeTitle',
+          'episodeNumber', 'text', 'spoiler', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'authorName', 'authorAvatarUrl', 'episodeKey',
+          'animeTitle', 'episodeNumber', 'text', 'spoiler',
+          'parentCommentId', 'replyToCommentId', 'replyToAuthorName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().userId == request.auth.uid &&
+        isValidEpisodeComment(incoming(), episodeKey);
+
+      allow update: if isSignedIn() &&
+        isValidId(episodeKey) &&
+        isValidId(commentId) &&
+        isValidEpisodeComment(incoming(), episodeKey) &&
+        existing().userId == request.auth.uid &&
+        incoming().userId == existing().userId &&
+        incoming().episodeKey == existing().episodeKey &&
+        incoming().episodeNumber == existing().episodeNumber &&
+        incoming().animeTitle == existing().animeTitle &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['text', 'spoiler', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+        isValidId(episodeKey) &&
+        isValidId(commentId) &&
+        existing().userId == request.auth.uid;
+    }
+
+    match /community/{roomId}/posts/{postId} {
+      allow get: if roomId == 'global' && isValidId(postId);
+      allow list: if roomId == 'global';
+
+      allow create: if isSignedIn() &&
+        roomId == 'global' &&
+        isValidId(postId) &&
+        incoming().keys().hasAll([
+          'userId', 'authorName', 'topic', 'content',
+          'likesCount', 'likedUserIds', 'repliesCount', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'authorName', 'authorAvatarKey', 'authorAvatarUrl',
+          'topic', 'content', 'spoiler', 'animeSlug', 'animeTitle', 'providerId',
+          'likesCount', 'likedUserIds', 'repliesCount', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().userId == request.auth.uid &&
+        incoming().likesCount == 0 &&
+        incoming().likedUserIds.size() == 0 &&
+        incoming().repliesCount == 0 &&
+        isValidCommunityPost(incoming());
+
+      allow update: if isSignedIn() &&
+        roomId == 'global' &&
+        isValidId(postId) &&
+        isValidCommunityPost(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt && (
+          // Action 1: Author edits post copy/recommendation tag
+          (
+            existing().userId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'topic', 'content', 'spoiler', 'animeSlug', 'animeTitle', 'providerId', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Any signed-in user toggles only their own UID in likedUserIds + exact likesCount
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'likedUserIds', 'likesCount', 'updatedAt'
+            ]) && (
+              (
+                !(request.auth.uid in existing().likedUserIds) &&
+                (request.auth.uid in incoming().likedUserIds) &&
+                incoming().likedUserIds.hasAll(existing().likedUserIds) &&
+                incoming().likedUserIds.size() == existing().likedUserIds.size() + 1
+              ) ||
+              (
+                (request.auth.uid in existing().likedUserIds) &&
+                !(request.auth.uid in incoming().likedUserIds) &&
+                existing().likedUserIds.hasAll(incoming().likedUserIds) &&
+                incoming().likedUserIds.size() == existing().likedUserIds.size() - 1
+              )
+            )
+          ) ||
+          // Action 3: Atomic reply batch increments repliesCount alongside creating reply doc
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'repliesCount', 'lastReplyId', 'updatedAt'
+            ]) &&
+            isValidId(incoming().lastReplyId) &&
+            incoming().repliesCount == existing().repliesCount + 1 &&
+            existsAfter(/databases/$(database)/documents/community/$(roomId)/posts/$(postId)/replies/$(incoming().lastReplyId))
+          )
+        );
+
+      allow delete: if isSignedIn() &&
+        roomId == 'global' &&
+        isValidId(postId) &&
+        existing().userId == request.auth.uid;
+
+      match /replies/{replyId} {
+        allow get: if roomId == 'global' && isValidId(postId) && isValidId(replyId);
+        allow list: if roomId == 'global' && isValidId(postId);
+
+        allow create: if isSignedIn() &&
+          roomId == 'global' &&
+          isValidId(postId) &&
+          isValidId(replyId) &&
+          incoming().keys().hasAll([
+            'userId', 'authorName', 'postId', 'text', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'authorName', 'authorAvatarKey', 'authorAvatarUrl',
+            'postId', 'text', 'spoiler', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          isValidCommunityReply(incoming(), postId) &&
+          exists(/databases/$(database)/documents/community/$(roomId)/posts/$(postId));
+
+        allow update: if isSignedIn() &&
+          roomId == 'global' &&
+          isValidId(postId) &&
+          isValidId(replyId) &&
+          isValidCommunityReply(incoming(), postId) &&
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().postId == existing().postId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['text', 'spoiler', 'updatedAt']);
+
+        allow delete: if isSignedIn() &&
+          roomId == 'global' &&
+          isValidId(postId) &&
+          isValidId(replyId) &&
+          existing().userId == request.auth.uid;
+      }
+    }
+
+    match /community/{roomId}/shorts/{shortId} {
+      allow get: if roomId == 'global' && isValidId(shortId);
+      allow list: if roomId == 'global';
+
+      allow create: if isSignedIn() &&
+        roomId == 'global' &&
+        isValidId(shortId) &&
+        incoming().keys().hasAll([
+          'userId', 'authorName', 'animeSlug', 'animeTitle', 'providerId',
+          'episodeNumber', 'startPositionMs', 'endPositionMs', 'caption',
+          'likesCount', 'likedUserIds', 'savesCount', 'savedUserIds',
+          'commentsCount', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'authorName', 'authorAvatarKey', 'authorAvatarUrl',
+          'animeSlug', 'animeTitle', 'coverUrl', 'providerId', 'audioType', 'episodeNumber',
+          'episodeUrl', 'startPositionMs', 'endPositionMs', 'caption',
+          'synopsis', 'genres', 'seasonLabel', 'spoiler',
+          'likesCount', 'likedUserIds', 'savesCount', 'savedUserIds',
+          'commentsCount', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().userId == request.auth.uid &&
+        incoming().likesCount == 0 &&
+        incoming().likedUserIds.size() == 0 &&
+        incoming().savesCount == 0 &&
+        incoming().savedUserIds.size() == 0 &&
+        incoming().commentsCount == 0 &&
+        isValidAnimeShort(incoming());
+
+      allow update: if isSignedIn() &&
+        roomId == 'global' &&
+        isValidId(shortId) &&
+        isValidAnimeShort(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().animeSlug == existing().animeSlug &&
+        incoming().providerId == existing().providerId &&
+        incoming().episodeNumber == existing().episodeNumber &&
+        incoming().createdAt == existing().createdAt && (
+          // Action 1: Author edits caption/spoiler/genres
+          (
+            existing().userId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'caption', 'spoiler', 'genres', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Any signed-in user toggles only their own UID in likedUserIds
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'likedUserIds', 'likesCount', 'updatedAt'
+            ]) && (
+              (
+                !(request.auth.uid in existing().likedUserIds) &&
+                (request.auth.uid in incoming().likedUserIds) &&
+                incoming().likedUserIds.hasAll(existing().likedUserIds) &&
+                incoming().likedUserIds.size() == existing().likedUserIds.size() + 1
+              ) ||
+              (
+                (request.auth.uid in existing().likedUserIds) &&
+                !(request.auth.uid in incoming().likedUserIds) &&
+                existing().likedUserIds.hasAll(incoming().likedUserIds) &&
+                incoming().likedUserIds.size() == existing().likedUserIds.size() - 1
+              )
+            )
+          ) ||
+          // Action 3: Any signed-in user toggles only their own UID in savedUserIds
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'savedUserIds', 'savesCount', 'updatedAt'
+            ]) && (
+              (
+                !(request.auth.uid in existing().savedUserIds) &&
+                (request.auth.uid in incoming().savedUserIds) &&
+                incoming().savedUserIds.hasAll(existing().savedUserIds) &&
+                incoming().savedUserIds.size() == existing().savedUserIds.size() + 1
+              ) ||
+              (
+                (request.auth.uid in existing().savedUserIds) &&
+                !(request.auth.uid in incoming().savedUserIds) &&
+                existing().savedUserIds.hasAll(incoming().savedUserIds) &&
+                incoming().savedUserIds.size() == existing().savedUserIds.size() - 1
+              )
+            )
+          ) ||
+          // Action 4: Atomic comment batch increments commentsCount alongside creating comment doc
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'commentsCount', 'lastCommentId', 'updatedAt'
+            ]) &&
+            isValidId(incoming().lastCommentId) &&
+            incoming().commentsCount == existing().commentsCount + 1 &&
+            existsAfter(/databases/$(database)/documents/community/$(roomId)/shorts/$(shortId)/comments/$(incoming().lastCommentId))
+          )
+        );
+
+      allow delete: if isSignedIn() &&
+        roomId == 'global' &&
+        isValidId(shortId) &&
+        existing().userId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow get: if roomId == 'global' && isValidId(shortId) && isValidId(commentId);
+        allow list: if roomId == 'global' && isValidId(shortId);
+
+        allow create: if isSignedIn() &&
+          roomId == 'global' &&
+          isValidId(shortId) &&
+          isValidId(commentId) &&
+          incoming().keys().hasAll([
+            'userId', 'authorName', 'shortId', 'text', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'authorName', 'authorAvatarKey', 'authorAvatarUrl',
+            'shortId', 'text', 'spoiler', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          isValidAnimeShortComment(incoming(), shortId) &&
+          exists(/databases/$(database)/documents/community/$(roomId)/shorts/$(shortId));
+
+        allow update: if isSignedIn() &&
+          roomId == 'global' &&
+          isValidId(shortId) &&
+          isValidId(commentId) &&
+          isValidAnimeShortComment(incoming(), shortId) &&
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().shortId == existing().shortId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['text', 'spoiler', 'updatedAt']);
+
+        allow delete: if isSignedIn() &&
+          roomId == 'global' &&
+          isValidId(shortId) &&
+          isValidId(commentId) &&
+          existing().userId == request.auth.uid;
+      }
+    }
+
+    match /community/{roomId}/creators/{creatorId} {
+      allow get: if roomId == 'global' && isValidId(creatorId);
+      allow list: if roomId == 'global';
+
+      allow create, update: if isSignedIn() &&
+        roomId == 'global' &&
+        request.auth.uid == creatorId &&
+        isValidId(creatorId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'avatarKey', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'avatarKey', 'customAvatarData', 'bio', 'frameId', 'updatedAt'
+        ]) &&
+        isValidPublicCreatorProfile(incoming(), creatorId);
+
+      allow delete: if isSignedIn() &&
+        roomId == 'global' &&
+        request.auth.uid == creatorId &&
+        isValidId(creatorId);
+    }
+
+    match /users/{userId}/favorites/{favId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(favId);
+      allow list: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        isValidId(favId) &&
+        incoming().keys().hasAll([
+          'userId', 'animeSlug', 'animeTitle', 'providerId',
+          'profileId', 'watchStatus', 'addedAtMillis', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'animeSlug', 'animeTitle', 'coverUrl', 'type',
+          'status', 'totalEpisodesText', 'providerId', 'profileId',
+          'watchStatus', 'addedAtMillis', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidCloudFavorite(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        isValidId(favId) &&
+        isValidCloudFavorite(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().animeSlug == existing().animeSlug &&
+        incoming().providerId == existing().providerId &&
+        incoming().profileId == existing().profileId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'animeTitle', 'coverUrl', 'type', 'status', 'totalEpisodesText',
+          'watchStatus', 'addedAtMillis', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        isValidId(favId);
+    }
+
+    match /users/{userId}/history/{historyId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(historyId);
+      allow list: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        isValidId(historyId) &&
+        incoming().keys().hasAll([
+          'userId', 'animeSlug', 'animeTitle', 'episodeNumber',
+          'positionMs', 'durationMs', 'updatedAtMillis', 'providerId',
+          'profileId', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'animeSlug', 'animeTitle', 'coverUrl',
+          'episodeNumber', 'positionMs', 'durationMs', 'updatedAtMillis',
+          'providerId', 'episodeUrl', 'profileId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidCloudHistory(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        isValidId(historyId) &&
+        isValidCloudHistory(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().animeSlug == existing().animeSlug &&
+        incoming().episodeNumber == existing().episodeNumber &&
+        incoming().providerId == existing().providerId &&
+        incoming().profileId == existing().profileId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'animeTitle', 'coverUrl', 'positionMs', 'durationMs',
+          'updatedAtMillis', 'episodeUrl', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        isValidId(historyId);
+    }
+
+    match /users/{userId}/profiles/{profileId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(profileId);
+      allow list: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        isValidId(profileId) &&
+        incoming().keys().hasAll([
+          'userId', 'profileId', 'name', 'avatarKey', 'preferredProviderId',
+          'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'profileId', 'name', 'avatarKey', 'pinHash', 'customAvatarData',
+          'preferredProviderId', 'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidCloudProfile(incoming(), userId, profileId);
+
+      allow update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        isValidId(profileId) &&
+        isValidCloudProfile(incoming(), userId, profileId) &&
+        incoming().userId == existing().userId &&
+        incoming().profileId == existing().profileId &&
+        incoming().createdAtMillis == existing().createdAtMillis &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'avatarKey', 'pinHash', 'customAvatarData', 'preferredProviderId', 'updatedAtMillis', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        isValidId(profileId);
+    }
+
+    match /users/{userId}/entitlements/{entitlementId} {
+      allow get: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        entitlementId == 'ad_free';
+      allow list: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId);
+
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        entitlementId == 'ad_free' &&
+        incoming().keys().hasAll([
+          'userId', 'entitlementId', 'adFree', 'paymentMethod',
+          'orderId', 'amountUsd', 'currencyCode', 'verifiedAtMillis',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'entitlementId', 'adFree', 'paymentMethod',
+          'orderId', 'amountUsd', 'currencyCode', 'verifiedAtMillis',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidCloudEntitlement(incoming(), userId, entitlementId);
+
+      allow update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        entitlementId == 'ad_free' &&
+        isValidCloudEntitlement(incoming(), userId, entitlementId) &&
+        incoming().userId == existing().userId &&
+        incoming().entitlementId == existing().entitlementId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'adFree', 'paymentMethod', 'orderId', 'amountUsd',
+          'currencyCode', 'verifiedAtMillis', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /device_links/{linkCode} {
+      allow list: if false;
+      allow get: if isValidDeviceLinkCode(linkCode);
+
+      allow create: if isSignedIn() &&
+        isValidDeviceLinkCode(linkCode) &&
+        request.auth.uid == incoming().creatorUserId &&
+        incoming().keys().hasAll([
+          'linkCode', 'creatorUserId', 'bundleJson',
+          'createdAtMillis', 'expiresAtMillis', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'linkCode', 'creatorUserId', 'bundleJson',
+          'createdAtMillis', 'expiresAtMillis', 'createdAt'
+        ]) &&
+        isValidDeviceLink(incoming(), linkCode);
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() &&
+        isValidDeviceLinkCode(linkCode) &&
+        existing().creatorUserId == request.auth.uid;
+    }
+  }
+}

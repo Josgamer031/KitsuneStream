@@ -1,0 +1,425 @@
+{
+  "entities": {
+    "EpisodeComment": {
+      "title": "EpisodeComment",
+      "description": "A user comment or threaded reply posted on a specific anime episode.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the authenticated Google user who authored the comment."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Public display name of the author (no email or PII)."
+        },
+        "authorAvatarUrl": {
+          "type": "string",
+          "description": "Optional public profile photo URL."
+        },
+        "episodeKey": {
+          "type": "string",
+          "description": "Normalized episode identifier: provider_slug_episodeNumber."
+        },
+        "animeTitle": {
+          "type": "string",
+          "description": "Title of the anime."
+        },
+        "episodeNumber": {
+          "type": "integer",
+          "description": "Episode number (1..5000)."
+        },
+        "text": {
+          "type": "string",
+          "description": "Comment body text (1..500 chars), may include @mentions."
+        },
+        "spoiler": {
+          "type": "boolean",
+          "description": "Whether the comment is flagged as containing spoilers."
+        },
+        "parentCommentId": {
+          "type": "string",
+          "description": "Optional root comment ID when this entry is a threaded reply."
+        },
+        "replyToCommentId": {
+          "type": "string",
+          "description": "Optional specific comment ID being replied to inside the thread."
+        },
+        "replyToAuthorName": {
+          "type": "string",
+          "description": "Optional display name of the author being replied to."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated creation timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated last update timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "authorName",
+        "episodeKey",
+        "animeTitle",
+        "episodeNumber",
+        "text",
+        "spoiler",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudFavorite": {
+      "title": "CloudFavorite",
+      "description": "Synced user favorite / Mi Lista entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "animeSlug": { "type": "string" },
+        "animeTitle": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "type": { "type": "string" },
+        "status": { "type": "string" },
+        "totalEpisodesText": { "type": "string" },
+        "providerId": { "type": "string" },
+        "profileId": { "type": "string" },
+        "watchStatus": { "type": "string" },
+        "addedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "animeSlug",
+        "animeTitle",
+        "providerId",
+        "profileId",
+        "watchStatus",
+        "addedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudHistoryEntry": {
+      "title": "CloudHistoryEntry",
+      "description": "Synced user watch progress history entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "animeSlug": { "type": "string" },
+        "animeTitle": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "episodeNumber": { "type": "integer" },
+        "positionMs": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "updatedAtMillis": { "type": "integer" },
+        "providerId": { "type": "string" },
+        "episodeUrl": { "type": "string" },
+        "profileId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "animeSlug",
+        "animeTitle",
+        "episodeNumber",
+        "positionMs",
+        "durationMs",
+        "updatedAtMillis",
+        "providerId",
+        "profileId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Public otaku community feed post with optional anime recommendation link, topic, likes, and reply count.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatarKey": { "type": "string" },
+        "authorAvatarUrl": { "type": "string" },
+        "topic": {
+          "type": "string",
+          "enum": ["GENERAL", "RECOMMENDATION", "DEBATE", "REVIEW", "QUESTION"]
+        },
+        "content": { "type": "string" },
+        "spoiler": { "type": "boolean" },
+        "animeSlug": { "type": "string" },
+        "animeTitle": { "type": "string" },
+        "providerId": { "type": "string" },
+        "likesCount": { "type": "integer" },
+        "likedUserIds": { "type": "array" },
+        "repliesCount": { "type": "integer" },
+        "lastReplyId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "authorName",
+        "topic",
+        "content",
+        "likesCount",
+        "likedUserIds",
+        "repliesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityReply": {
+      "title": "CommunityReply",
+      "description": "Threaded reply on a community post.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatarKey": { "type": "string" },
+        "authorAvatarUrl": { "type": "string" },
+        "postId": { "type": "string" },
+        "text": { "type": "string" },
+        "spoiler": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "authorName",
+        "postId",
+        "text",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudProfile": {
+      "title": "CloudProfile",
+      "description": "Synced user viewing profile belonging to the authenticated Google account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "profileId": { "type": "string" },
+        "name": { "type": "string" },
+        "avatarKey": { "type": "string" },
+        "pinHash": { "type": "string" },
+        "customAvatarData": { "type": "string" },
+        "preferredProviderId": {
+          "type": "string",
+          "enum": ["animegratis", "jkanime", "latanime"]
+        },
+        "createdAtMillis": { "type": "integer" },
+        "updatedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "profileId",
+        "name",
+        "avatarKey",
+        "preferredProviderId",
+        "createdAtMillis",
+        "updatedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudEntitlement": {
+      "title": "CloudEntitlement",
+      "description": "Synced ad-free purchase entitlement belonging to the authenticated Google user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "entitlementId": { "type": "string" },
+        "adFree": { "type": "boolean" },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["paypal", "google_play"]
+        },
+        "orderId": { "type": "string" },
+        "amountUsd": { "type": "string" },
+        "currencyCode": { "type": "string" },
+        "verifiedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "entitlementId",
+        "adFree",
+        "paymentMethod",
+        "orderId",
+        "amountUsd",
+        "currencyCode",
+        "verifiedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnimeShort": {
+      "title": "AnimeShort",
+      "description": "Community vertical anime clip/short referencing an episode segment with likes, saves, and comment count.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatarKey": { "type": "string" },
+        "authorAvatarUrl": { "type": "string" },
+        "animeSlug": { "type": "string" },
+        "animeTitle": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "providerId": {
+          "type": "string",
+          "enum": ["animegratis", "jkanime", "latanime"]
+        },
+        "episodeNumber": { "type": "integer" },
+        "episodeUrl": { "type": "string" },
+        "startPositionMs": { "type": "integer" },
+        "endPositionMs": { "type": "integer" },
+        "caption": { "type": "string" },
+        "synopsis": { "type": "string" },
+        "genres": { "type": "array" },
+        "seasonLabel": { "type": "string" },
+        "spoiler": { "type": "boolean" },
+        "likesCount": { "type": "integer" },
+        "likedUserIds": { "type": "array" },
+        "savesCount": { "type": "integer" },
+        "savedUserIds": { "type": "array" },
+        "commentsCount": { "type": "integer" },
+        "lastCommentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "authorName",
+        "animeSlug",
+        "animeTitle",
+        "providerId",
+        "episodeNumber",
+        "startPositionMs",
+        "endPositionMs",
+        "caption",
+        "likesCount",
+        "likedUserIds",
+        "savesCount",
+        "savedUserIds",
+        "commentsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnimeShortComment": {
+      "title": "AnimeShortComment",
+      "description": "Comment posted on a community anime short/clip.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatarKey": { "type": "string" },
+        "authorAvatarUrl": { "type": "string" },
+        "shortId": { "type": "string" },
+        "text": { "type": "string" },
+        "spoiler": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "authorName",
+        "shortId",
+        "text",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeviceLink": {
+      "title": "DeviceLink",
+      "description": "Short-lived pairing bundle allowing a user to link a second device via an 8-character transfer code.",
+      "type": "object",
+      "properties": {
+        "linkCode": { "type": "string" },
+        "creatorUserId": { "type": "string" },
+        "bundleJson": { "type": "string" },
+        "createdAtMillis": { "type": "integer" },
+        "expiresAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "linkCode",
+        "creatorUserId",
+        "bundleJson",
+        "createdAtMillis",
+        "expiresAtMillis",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/episodes/{episodeKey}/comments/{commentId}": {
+      "schema": {
+        "$ref": "#/entities/EpisodeComment"
+      },
+      "description": "Community comments and threaded replies scoped under each episode document key."
+    },
+    "/users/{userId}/favorites/{favId}": {
+      "schema": {
+        "$ref": "#/entities/CloudFavorite"
+      },
+      "description": "Per-user synced Mi Lista favorites."
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": {
+        "$ref": "#/entities/CloudHistoryEntry"
+      },
+      "description": "Per-user synced episode playback history."
+    },
+    "/community/{roomId}/posts/{postId}": {
+      "schema": {
+        "$ref": "#/entities/CommunityPost"
+      },
+      "description": "Shared anime community feed posts under global room."
+    },
+    "/community/{roomId}/posts/{postId}/replies/{replyId}": {
+      "schema": {
+        "$ref": "#/entities/CommunityReply"
+      },
+      "description": "Replies scoped under each community post."
+    },
+    "/community/{roomId}/shorts/{shortId}": {
+      "schema": {
+        "$ref": "#/entities/AnimeShort"
+      },
+      "description": "Shared vertical anime episode clips/shorts under global room."
+    },
+    "/community/{roomId}/shorts/{shortId}/comments/{commentId}": {
+      "schema": {
+        "$ref": "#/entities/AnimeShortComment"
+      },
+      "description": "Comments scoped under each community anime short."
+    },
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": {
+        "$ref": "#/entities/CloudProfile"
+      },
+      "description": "Per-user synced viewing profiles."
+    },
+    "/users/{userId}/entitlements/{entitlementId}": {
+      "schema": {
+        "$ref": "#/entities/CloudEntitlement"
+      },
+      "description": "Per-user synced ad-free purchase receipt."
+    },
+    "/device_links/{linkCode}": {
+      "schema": {
+        "$ref": "#/entities/DeviceLink"
+      },
+      "description": "Temporary 24h transfer bundle for pairing another device using an 8-character code."
+    }
+  }
+}

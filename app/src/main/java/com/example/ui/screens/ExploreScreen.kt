@@ -1,0 +1,1344 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.example.R
+import com.example.model.AnimeProvider
+import com.example.model.GlobalAudioFilter
+import com.example.model.GlobalSearchItem
+import com.example.ui.components.AnimeAudioModeSwitcher
+import com.example.ui.components.AnimeJpEyebrow
+import com.example.ui.components.AnimePosterCard
+import com.example.ui.components.EmptyStateView
+import com.example.ui.components.ErrorStateView
+import com.example.ui.components.ExploreLoadingSkeleton
+import com.example.ui.components.LocalAppWallpaperConfig
+import com.example.ui.components.StaggeredReveal
+import com.example.ui.components.animeAtmosphericHeader
+import com.example.ui.components.kitsuneSharedPoster
+import com.example.ui.components.posterSharedKey
+import com.example.ui.components.tvFocusHighlight
+import com.example.ui.viewmodel.ExploreViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+
+private val EXPLORE_CARD_SHAPE = RoundedCornerShape(16.dp)
+private val EXPLORE_SCRIM_BRUSH = Brush.verticalGradient(
+    colorStops = arrayOf(
+        0.0f to Color(0x2E05070D),
+        0.35f to Color.Transparent,
+        0.72f to Color(0x9905070D),
+        1.0f to Color(0xEE05070D)
+    )
+)
+
+private val STATUS_OPTIONS = listOf(
+    "emision" to "En emisión",
+    "finalizado" to "Finalizado",
+    "estreno" to "Por estrenar"
+)
+
+private val TYPE_OPTIONS = listOf(
+    "animes" to "Anime",
+    "peliculas" to "Película",
+    "ovas" to "OVA"
+)
+
+private val GENRE_OPTIONS = listOf(
+    "accion" to "Acción",
+    "aventura" to "Aventura",
+    "comedia" to "Comedia",
+    "drama" to "Drama",
+    "fantasia" to "Fantasía",
+    "romance" to "Romance",
+    "sci-fi" to "Ciencia Ficción",
+    "seinen" to "Seinen",
+    "shounen" to "Shounen",
+    "isekai" to "Isekai",
+    "sobrenatural" to "Sobrenatural",
+    "misterio" to "Misterio",
+    "deportes" to "Deportes",
+    "escolar" to "Escolar"
+)
+
+@Composable
+fun ExploreScreen(
+    viewModel: ExploreViewModel,
+    onOpenAnime: (slug: String, providerId: String) -> Unit,
+    onUnlockCloudflare: (targetUrl: String, onUnlocked: () -> Unit) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
+    val scrollToTopSeq by viewModel.scrollToTopSeq.collectAsStateWithLifecycle()
+    val focusManager = LocalFocusManager.current
+    val haptics = LocalHapticFeedback.current
+    var filtersExpanded by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(state.filter.query.isNotBlank()) {
+        if (state.filter.query.isNotBlank()) {
+            filtersExpanded = false
+        }
+    }
+
+    val activeFilterCount = remember(state.filter.status, state.filter.type, state.filter.genre) {
+        var count = 0
+        if (state.filter.status.isNotBlank()) count++
+        if (state.filter.type.isNotBlank()) count++
+        if (state.filter.genre.isNotBlank()) count++
+        count
+    }
+
+    val hasActiveFilters = activeFilterCount > 0 || state.filter.query.isNotBlank()
+    val visibleGlobalItems = remember(state.globalItems, state.audioFilter) {
+        state.visibleGlobalItems
+    }
+    val currentListSize = if (state.isGlobalSearch) visibleGlobalItems.size else state.items.size
+    val currentContentKey = if (state.isGlobalSearch) {
+        ExploreViewModel.GLOBAL_SCROLL_KEY
+    } else {
+        state.filter.provider.id
+    }
+
+    val wallpaperEnabled = LocalAppWallpaperConfig.current.isEnabled
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(if (wallpaperEnabled) Color.Transparent else MaterialTheme.colorScheme.background)
+    ) {
+        val isWide = maxWidth >= 600.dp
+        val isCompactLandscape = isWide && maxHeight < 520.dp
+        val horizontalPadding = if (isWide) 24.dp else 16.dp
+        val gridMinSize = when {
+            maxWidth >= 900.dp -> 168.dp
+            isWide -> 152.dp
+            else -> 136.dp
+        }
+        val gridSpacing = if (isWide) 16.dp else 12.dp
+        val gridVerticalSpacing = if (isWide) 16.dp else 14.dp
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Anime Atmospheric Search Header
+            val isDubbedProvider = state.audioFilter == GlobalAudioFilter.DUBBED
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animeAtmosphericHeader(
+                        primaryAccent = if (isDubbedProvider && !state.isGlobalSearch) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                        secondaryAccent = if (isDubbedProvider && !state.isGlobalSearch) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.secondary
+                        },
+                        baseColor = if (wallpaperEnabled) Color.Transparent else MaterialTheme.colorScheme.background
+                    )
+                    .padding(
+                        horizontal = horizontalPadding,
+                        vertical = if (isCompactLandscape) 8.dp else 12.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(if (isCompactLandscape) 8.dp else 12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f, fill = false),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        if (!isCompactLandscape) {
+                            AnimeJpEyebrow(
+                                jpText = "探索 · CATÁLOGO",
+                                accentColor = if (isDubbedProvider && !state.isGlobalSearch) {
+                                    MaterialTheme.colorScheme.secondary
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                }
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.nav_explore),
+                            style = if (isCompactLandscape) {
+                                MaterialTheme.typography.titleLarge
+                            } else {
+                                MaterialTheme.typography.headlineMedium
+                            },
+                            fontWeight = FontWeight.Black,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            onClick = { filtersExpanded = !filtersExpanded },
+                            shape = CircleShape,
+                            color = if (activeFilterCount > 0 || filtersExpanded) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+                            } else {
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                if (activeFilterCount > 0 || filtersExpanded) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+                                } else {
+                                    Color.White.copy(alpha = 0.16f)
+                                }
+                            ),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("explore_toggle_filters")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Tune,
+                                    contentDescription = "Filtros",
+                                    tint = if (activeFilterCount > 0) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = if (activeFilterCount > 0) "Filtros ($activeFilterCount)" else "Filtros",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (activeFilterCount > 0) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                                Icon(
+                                    imageVector = if (filtersExpanded) {
+                                        Icons.Rounded.KeyboardArrowUp
+                                    } else {
+                                        Icons.Rounded.KeyboardArrowDown
+                                    },
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = state.filter.query,
+                        onValueChange = viewModel::updateQuery,
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.explore_global_search_placeholder),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        singleLine = true,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        trailingIcon = {
+                            if (state.filter.query.isNotBlank()) {
+                                IconButton(
+                                    onClick = {
+                                        viewModel.updateQuery("")
+                                        viewModel.submitSearch()
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Clear,
+                                        contentDescription = "Limpiar búsqueda"
+                                    )
+                                }
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(
+                            onSearch = {
+                                focusManager.clearFocus()
+                                viewModel.submitSearch()
+                            }
+                        ),
+                        shape = CircleShape,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.74f),
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.16f)
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .onPreviewKeyEvent { keyEvent ->
+                                if (keyEvent.type == KeyEventType.KeyDown && keyEvent.key == Key.DirectionDown) {
+                                    focusManager.moveFocus(FocusDirection.Down)
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            .testTag("explore_search_input")
+                    )
+
+                    Button(
+                        onClick = {
+                            focusManager.clearFocus()
+                            viewModel.submitSearch()
+                        },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary
+                        ),
+                        modifier = Modifier
+                            .height(54.dp)
+                            .testTag("explore_search_button")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cd_search),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+
+
+                // Recent Search History Chips
+                AnimatedVisibility(
+                    visible = recentSearches.isNotEmpty() && state.filter.query.isBlank(),
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.explore_recent_searches),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(
+                                onClick = viewModel::clearRecentSearches,
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                            ) {
+                                Text(
+                                    text = "Limpiar",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(recentSearches, key = { it }) { term ->
+                                InputChip(
+                                    selected = false,
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        focusManager.clearFocus()
+                                        viewModel.applyRecentSearch(term)
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.History,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        IconButton(
+                                            onClick = { viewModel.removeRecentSearch(term) },
+                                            modifier = Modifier.size(20.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = "Quitar búsqueda",
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    },
+                                    label = {
+                                        Text(
+                                            text = term,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    colors = InputChipDefaults.inputChipColors(
+                                        containerColor = MaterialTheme.colorScheme.surface
+                                    ),
+                                    modifier = Modifier.testTag("recent_search_chip_$term")
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Active Filter Pills (always visible & one-tap clearable when drawer is collapsed)
+            AnimatedVisibility(
+                visible = activeFilterCount > 0 && !filtersExpanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (state.filter.status.isNotBlank()) {
+                        val statusLabel = STATUS_OPTIONS.firstOrNull { it.first == state.filter.status }?.second
+                            ?: state.filter.status
+                        item(key = "active_status") {
+                            InputChip(
+                                selected = true,
+                                onClick = { viewModel.selectStatus(state.filter.status) },
+                                label = { Text(statusLabel, fontWeight = FontWeight.SemiBold) },
+                                trailingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.clear_filters),
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                },
+                                shape = CircleShape,
+                                modifier = Modifier.testTag("active_filter_status")
+                            )
+                        }
+                    }
+                    if (state.filter.type.isNotBlank()) {
+                        val typeLabel = TYPE_OPTIONS.firstOrNull { it.first == state.filter.type }?.second
+                            ?: state.filter.type
+                        item(key = "active_type") {
+                            InputChip(
+                                selected = true,
+                                onClick = { viewModel.selectType(state.filter.type) },
+                                label = { Text(typeLabel, fontWeight = FontWeight.SemiBold) },
+                                trailingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.clear_filters),
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                },
+                                shape = CircleShape,
+                                modifier = Modifier.testTag("active_filter_type")
+                            )
+                        }
+                    }
+                    if (state.filter.genre.isNotBlank()) {
+                        val genreLabel = GENRE_OPTIONS.firstOrNull { it.first == state.filter.genre }?.second
+                            ?: state.filter.genre.replaceFirstChar { it.uppercase() }
+                        item(key = "active_genre") {
+                            InputChip(
+                                selected = true,
+                                onClick = { viewModel.selectGenre(state.filter.genre) },
+                                label = { Text(genreLabel, fontWeight = FontWeight.SemiBold) },
+                                trailingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.clear_filters),
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                },
+                                shape = CircleShape,
+                                modifier = Modifier.testTag("active_filter_genre")
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Structured Filter Panel
+            AnimatedVisibility(
+                visible = filtersExpanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+                    border = BorderStroke(
+                        1.dp,
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.22f),
+                                Color.White.copy(alpha = 0.08f)
+                            )
+                        )
+                    ),
+                    shape = RoundedCornerShape(24.dp),
+                    shadowElevation = 10.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "ESTADO Y FORMATO",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (hasActiveFilters) {
+                                TextButton(
+                                    onClick = viewModel::clearAllFilters,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.testTag("explore_clear_filters")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Clear,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.clear_filters),
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
+                        }
+
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(STATUS_OPTIONS) { (key, label) ->
+                                val selected = state.filter.status == key
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { viewModel.selectStatus(key) },
+                                    shape = CircleShape,
+                                    label = {
+                                        Text(
+                                            text = label,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                    ),
+                                    modifier = Modifier.testTag("filter_status_$key")
+                                )
+                            }
+                            items(TYPE_OPTIONS) { (key, label) ->
+                                val selected = state.filter.type == key
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { viewModel.selectType(key) },
+                                    shape = CircleShape,
+                                    label = {
+                                        Text(
+                                            text = label,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.secondary,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onSecondary
+                                    ),
+                                    modifier = Modifier.testTag("filter_type_$key")
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "GÉNEROS",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        val activeGenreSlug = state.filter.genre.trim()
+                        val customGenreOption = remember(activeGenreSlug) {
+                            if (activeGenreSlug.isNotBlank() && GENRE_OPTIONS.none { it.first == activeGenreSlug }) {
+                                val formatted = activeGenreSlug
+                                    .split("-")
+                                    .filter { it.isNotBlank() }
+                                    .joinToString(" ") { part ->
+                                        part.replaceFirstChar { ch -> ch.uppercaseChar() }
+                                    }
+                                activeGenreSlug to formatted
+                            } else {
+                                null
+                            }
+                        }
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (customGenreOption != null) {
+                                item(key = "custom_genre_${customGenreOption.first}") {
+                                    FilterChip(
+                                        selected = true,
+                                        onClick = { viewModel.selectGenre(customGenreOption.first) },
+                                        label = {
+                                            Text(
+                                                text = customGenreOption.second,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f),
+                                            selectedLabelColor = MaterialTheme.colorScheme.tertiary
+                                        ),
+                                        modifier = Modifier.testTag("filter_genre_${customGenreOption.first}")
+                                    )
+                                }
+                            }
+                            items(GENRE_OPTIONS) { (key, label) ->
+                                val selected = state.filter.genre == key
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { viewModel.selectGenre(key) },
+                                    label = {
+                                        Text(
+                                            text = label,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f),
+                                        selectedLabelColor = MaterialTheme.colorScheme.tertiary
+                                    ),
+                                    modifier = Modifier.testTag("filter_genre_$key")
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Results Summary Bar
+            if (!state.isLoading && currentListSize > 0) {
+                val filterParts = buildList {
+                    STATUS_OPTIONS.firstOrNull { it.first == state.filter.status }?.second?.let(::add)
+                    TYPE_OPTIONS.firstOrNull { it.first == state.filter.type }?.second?.let(::add)
+                    if (state.filter.genre.isNotBlank()) {
+                        val label = GENRE_OPTIONS.firstOrNull { it.first == state.filter.genre }?.second
+                            ?: state.filter.genre.split("-").filter { it.isNotBlank() }
+                                .joinToString(" ") { p -> p.replaceFirstChar { it.uppercaseChar() } }
+                        add(label)
+                    }
+                }
+                val activeSummary = if (filterParts.isNotEmpty()) {
+                    filterParts.joinToString(" · ")
+                } else {
+                    "Doblado y Subtitulado"
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = horizontalPadding, end = horizontalPadding, top = 10.dp, bottom = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (state.filter.query.isNotBlank()) {
+                            "$currentListSize resultados"
+                        } else {
+                            "$currentListSize títulos"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (activeSummary.isNotBlank()) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(999.dp)
+                        ) {
+                            Text(
+                                text = activeSummary,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+
+            // Results Grid / States with animated transition
+            AnimatedContent(
+                targetState = currentContentKey,
+                transitionSpec = {
+                    val forward = targetState >= initialState
+                    (slideInHorizontally(tween(240)) { if (forward) it / 8 else -it / 8 } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(180)) { if (forward) -it / 10 else it / 10 } + fadeOut(tween(180)))
+                },
+                label = "explore_provider_transition",
+                modifier = Modifier.fillMaxSize()
+            ) { contentKey ->
+                val savedScroll = remember(contentKey) { viewModel.getScrollPosition(contentKey) }
+                val gridState = remember(contentKey) {
+                    LazyGridState(
+                        firstVisibleItemIndex = savedScroll.first,
+                        firstVisibleItemScrollOffset = savedScroll.second
+                    )
+                }
+                val isKeyActive = contentKey == currentContentKey
+                val canSaveScroll = isKeyActive && !state.isLoading && currentListSize > 0
+                val tabReselect = com.example.ui.components.LocalTabReselectEvent.current
+
+                LaunchedEffect(tabReselect, gridState, isKeyActive) {
+                    if (isKeyActive && tabReselect.first == "nav_explore" && tabReselect.second > 0) {
+                        gridState.animateScrollToItem(0)
+                    }
+                }
+
+                LaunchedEffect(scrollToTopSeq, state.isLoading, isKeyActive) {
+                    if (isKeyActive && viewModel.hasPendingScrollToTop(scrollToTopSeq)) {
+                        gridState.scrollToItem(0, 0)
+                        if (!state.isLoading) {
+                            viewModel.markScrollToTopConsumed(scrollToTopSeq)
+                        }
+                    }
+                }
+
+                LaunchedEffect(gridState, contentKey, canSaveScroll) {
+                    if (!canSaveScroll) return@LaunchedEffect
+                    snapshotFlow {
+                        gridState.isScrollInProgress
+                    }
+                        .distinctUntilChanged()
+                        .filter { !it }
+                        .collect {
+                            if (!viewModel.hasPendingScrollToTop(scrollToTopSeq)) {
+                                viewModel.saveScrollPosition(
+                                    contentKey,
+                                    gridState.firstVisibleItemIndex,
+                                    gridState.firstVisibleItemScrollOffset
+                                )
+                            }
+                        }
+                }
+
+                // Infinite scroll: auto-load next page when user nears the bottom
+                LaunchedEffect(gridState, isKeyActive, state.hasNextPage, state.isLoading, state.isLoadingMore) {
+                    if (!isKeyActive || !state.hasNextPage || state.isLoading || state.isLoadingMore) {
+                        return@LaunchedEffect
+                    }
+                    snapshotFlow {
+                        val info = gridState.layoutInfo
+                        val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+                        info.totalItemsCount > 0 && lastVisible >= info.totalItemsCount - 6
+                    }
+                        .distinctUntilChanged()
+                        .filter { it }
+                        .collect {
+                            viewModel.loadNextPage()
+                        }
+                }
+
+                when {
+                    state.isLoading && currentListSize == 0 -> {
+                        ExploreLoadingSkeleton()
+                    }
+                    state.errorMessage != null && currentListSize == 0 -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ErrorStateView(
+                                message = state.errorMessage.orEmpty(),
+                                onRetry = { viewModel.searchOrFilter(resetPage = true) },
+                                onUnlockCloudflare = state.blockedUrl?.let { blocked ->
+                                    {
+                                        onUnlockCloudflare(blocked) {
+                                            viewModel.searchOrFilter(resetPage = true)
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    currentListSize == 0 -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                EmptyStateView(
+                                    title = stringResource(R.string.empty_search_title),
+                                    subtitle = stringResource(R.string.empty_search_subtitle)
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    if (hasActiveFilters) {
+                                        OutlinedButton(
+                                            onClick = viewModel::clearAllFilters,
+                                            modifier = Modifier.height(48.dp)
+                                        ) {
+                                            Text(text = stringResource(R.string.clear_filters))
+                                        }
+                                    }
+                                    Button(
+                                        onClick = { viewModel.searchOrFilter(resetPage = true) },
+                                        modifier = Modifier
+                                            .height(48.dp)
+                                            .testTag("explore_empty_retry_button")
+                                    ) {
+                                        Text(text = stringResource(R.string.retry))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        val bottomDockPadding = com.example.ui.components.LocalBottomDockPadding.current
+                        LazyVerticalGrid(
+                            state = gridState,
+                            columns = GridCells.Adaptive(gridMinSize),
+                            contentPadding = PaddingValues(
+                                start = horizontalPadding,
+                                end = horizontalPadding,
+                                top = 16.dp,
+                                bottom = 24.dp + bottomDockPadding
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(gridSpacing),
+                            verticalArrangement = Arrangement.spacedBy(gridVerticalSpacing),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            if (state.isGlobalSearch) {
+                                itemsIndexed(
+                                    items = visibleGlobalItems,
+                                    key = { _, item -> "global_${item.id}" },
+                                    contentType = { _, _ -> "anime_card" }
+                                ) { index, item ->
+                                    StaggeredReveal(index = index, maxStaggerItems = 5) {
+                                        GlobalSearchAnimeCard(
+                                            item = item,
+                                            onClick = {
+                                                val primary = item.primarySummary
+                                                onOpenAnime(primary.slug, primary.provider.id)
+                                            },
+                                            testTag = "global_card_${item.primarySummary.slug}"
+                                        )
+                                    }
+                                }
+                            } else {
+                                itemsIndexed(
+                                    items = state.items,
+                                    key = { _, anime -> "${anime.provider.id}_${anime.slug}" },
+                                    contentType = { _, _ -> "anime_card" }
+                                ) { index, anime ->
+                                    StaggeredReveal(index = index, maxStaggerItems = 5) {
+                                        AnimePosterCard(
+                                            title = anime.title,
+                                            coverUrl = anime.coverUrl,
+                                            badge = anime.type.ifBlank { anime.status.ifBlank { anime.provider.audioTypeLabel() } },
+                                            subtitle = anime.episodeBadge.ifBlank { anime.status },
+                                            hasDub = anime.hasDub,
+                                            hasSub = anime.hasSub,
+                                            sharedElementKey = posterSharedKey(anime.provider.id, anime.slug),
+                                            onClick = { onOpenAnime(anime.slug, anime.provider.id) },
+                                            testTag = "explore_card_${anime.slug}"
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (state.hasNextPage) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 12.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (state.isLoadingMore) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(32.dp),
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        } else {
+                                            OutlinedButton(
+                                                onClick = { viewModel.loadNextPage() },
+                                                modifier = Modifier
+                                                    .height(48.dp)
+                                                    .testTag("explore_load_more")
+                                            ) {
+                                                Text(text = stringResource(R.string.load_more))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalSharedTransitionApi::class)
+@Composable
+private fun GlobalSearchAnimeCard(
+    item: GlobalSearchItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    testTag: String = ""
+) {
+    val primary = item.primarySummary
+    val sharedKey = posterSharedKey(primary.provider.id, primary.slug)
+    val badgeText = item.type.ifBlank { item.status }
+
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val borderBrush = remember(primaryColor) {
+        Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = 0.24f),
+                primaryColor.copy(alpha = 0.16f),
+                Color.White.copy(alpha = 0.04f)
+            )
+        )
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .tvFocusHighlight(shape = MaterialTheme.shapes.medium)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .let { if (testTag.isNotEmpty()) it.testTag(testTag) else it }
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.67f)
+                .kitsuneSharedPoster(sharedKey)
+                .clip(EXPLORE_CARD_SHAPE)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 0.9.dp,
+                    brush = borderBrush,
+                    shape = EXPLORE_CARD_SHAPE
+                )
+        ) {
+            AsyncImage(
+                model = item.coverUrl,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(EXPLORE_SCRIM_BRUSH)
+            )
+            val isAudioOnlyBadge = badgeText.equals("Doblado", ignoreCase = true) ||
+                badgeText.equals("Subtitulado", ignoreCase = true) ||
+                badgeText.equals("Latino", ignoreCase = true) ||
+                badgeText.equals("Castellano", ignoreCase = true) ||
+                badgeText.equals("Sub / Dob", ignoreCase = true) ||
+                badgeText.equals("Sub · Lat", ignoreCase = true) ||
+                badgeText.equals("Sub", ignoreCase = true)
+            if (badgeText.isNotBlank() && !isAudioOnlyBadge) {
+                val badgeAccent = when {
+                    badgeText.contains("pel", ignoreCase = true) || badgeText.contains("movie", ignoreCase = true) ->
+                        MaterialTheme.colorScheme.primary
+                    badgeText.contains("ova", ignoreCase = true) ->
+                        MaterialTheme.colorScheme.tertiary
+                    else -> MaterialTheme.colorScheme.secondary
+                }
+                Surface(
+                    color = Color(0xCC060912),
+                    shape = CircleShape,
+                    border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.22f)),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(badgeAccent)
+                        )
+                        Text(
+                            text = badgeText.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.5.sp,
+                                letterSpacing = 0.45.sp
+                            ),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            if (item.episodeBadge.isNotBlank()) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = 9.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(10.dp)
+                            .height(2.5.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary,
+                                        MaterialTheme.colorScheme.secondary
+                                    )
+                                )
+                            )
+                    )
+                    Text(
+                        text = item.episodeBadge,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.secondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(7.dp))
+
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.titleSmall.copy(lineHeight = 17.sp),
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun AudioVersionPickerDialog(
+    item: GlobalSearchItem,
+    onPickDubbed: () -> Unit,
+    onPickSubbed: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (item.coverUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = item.coverUrl,
+                        contentDescription = item.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(width = 48.dp, height = 66.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(R.string.audio_picker_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.audio_picker_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Surface(
+                    onClick = onPickDubbed,
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 64.dp)
+                        .testTag("audio_picker_dub")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondary,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Translate,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondary
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.audio_picker_dubbed_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.audio_picker_dubbed_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                }
+
+                Surface(
+                    onClick = onPickSubbed,
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 64.dp)
+                        .testTag("audio_picker_sub")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Subtitles,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.audio_picker_subbed_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.audio_picker_subbed_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("audio_picker_cancel")
+            ) {
+                Text(text = stringResource(R.string.comments_cancel))
+            }
+        }
+    )
+}

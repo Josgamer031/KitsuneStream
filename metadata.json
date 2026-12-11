@@ -1,0 +1,8 @@
+{
+  "name": "Remix KitsuneStream",
+  "description": "Cliente Android que extrae catálogos, episodios y servidores de animegratis para ver anime directamente en la app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
